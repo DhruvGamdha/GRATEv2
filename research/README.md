@@ -31,6 +31,24 @@ The saliency panel (right) is the punchline: `∂(d-spacing)/∂(pixel)` lights 
 fringes themselves** — the differentiable estimate attributes the measurement to the real
 periodic structure, not a numerical artifact.
 
+### Second channel: differentiable orientation (`differentiable_orientation.py`)
+
+The same FFT peak's *angle* gives the lattice orientation (a channel GRATE currently takes
+from geometry, not the FFT). Orientation is axial (mod 180°), handled with a doubled-angle
+power-weighted circular mean so the two centrosymmetric peaks reinforce one estimate.
+
+| Claim | Result |
+|-------|--------|
+| **soft ≈ hard** | mean \|soft − hard\| = **1.75°** across 6 crystals (most < 0.3°; the 7.9° case is the small weak-peak crop) |
+| **soft → hard** | β=20 → 0.14°, **β=1000 → exact**; concentration 0 → 1 |
+| **differentiable** | finite `∂(orientation)/∂(pixel)` |
+
+![orientation demo](diff_orientation_demo.png)
+
+The figure confirms the physics: the FFT peaks (green) are perpendicular to the recovered
+fringe direction (yellow). **Two independent physical channels — d-spacing and orientation —
+are both differentiable from the same transform**, which is what a useful surrogate needs.
+
 ## Why this matters / what it unlocks
 
 The argmax+threshold "wall" that makes GRATE non-differentiable is **removable** for the
@@ -59,6 +77,9 @@ python research/differentiable_dspacing.py
   plan sidesteps them by distillation rather than relaxing them.
 - The soft-argmax is an *expected value*; it equals the hard argmax only as β→∞ (shown).
   For tuning, a moderate β gives a smoother landscape at the cost of a small bias.
-- Next: (i) port to JAX for `jit/grad/vmap` on the same HPC GPUs; (ii) add a differentiable
-  orientation estimate; (iii) prototype the distilled surrogate and benchmark it vs. GRATE
-  and vs. a segmentation foundation model on a held-out set.
+- Done: differentiable orientation channel (above).
+- Next: (i) prototype the distilled surrogate — a small differentiable net trained on
+  GRATE's d-spacing + orientation outputs (generated label-free at scale via the multi-GPU
+  track) to emit both maps in one forward pass; (ii) benchmark it vs. GRATE and vs. a
+  segmentation foundation model on a held-out set; (iii) port to JAX for `jit/grad/vmap`
+  on the same HPC GPUs.
